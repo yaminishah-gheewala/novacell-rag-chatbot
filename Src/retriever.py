@@ -1,7 +1,9 @@
-"""Merged retriever across the three knowledge collections (FR-06, FR-07, FR-08).
+"""Merged retriever across the knowledge collections (FR-06, FR-07, FR-08).
 
-Fetches the top-3 documents from each of `faq`, `tickets`, and `guides` in
-parallel, producing up to 9 source-labelled context documents per query.
+Fetches documents from each collection in parallel and merges them into one
+source-labelled context block. Each collection retrieves `TOP_K` documents by
+default, with per-collection overrides in `config.COLLECTION_TOP_K` (e.g. the
+plans catalog is returned in full so pricing comparisons see every plan).
 
 To register a new knowledge source: add its collection name to
 `COLLECTIONS` below (after writing an `ingest_*.py` for it) — NFR-06.
@@ -17,14 +19,16 @@ from langchain_core.runnables import RunnableParallel
 from config import (
     COLLECTION_FAQ,
     COLLECTION_GUIDES,
+    COLLECTION_PLANS,
     COLLECTION_TICKETS,
+    COLLECTION_TOP_K,
     SOURCE_LABELS,
     TOP_K,
 )
 from vectorstore import get_vectorstore
 
 # Order here is the order sources appear in the prompt context.
-COLLECTIONS = [COLLECTION_FAQ, COLLECTION_TICKETS, COLLECTION_GUIDES]
+COLLECTIONS = [COLLECTION_FAQ, COLLECTION_TICKETS, COLLECTION_GUIDES, COLLECTION_PLANS]
 
 
 @lru_cache(maxsize=1)
@@ -35,7 +39,9 @@ def _get_parallel() -> RunnableParallel:
     touch the vector store — that only happens on the first actual query.
     """
     retrievers = {
-        name: get_vectorstore(name).as_retriever(search_kwargs={"k": TOP_K})
+        name: get_vectorstore(name).as_retriever(
+            search_kwargs={"k": COLLECTION_TOP_K.get(name, TOP_K)}
+        )
         for name in COLLECTIONS
     }
     return RunnableParallel(retrievers)

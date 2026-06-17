@@ -17,7 +17,11 @@ def test_prd_constants():
 
 def test_all_collections_are_registered_for_retrieval():
     # Every configured collection must be wired into the merged retriever (FR-06).
-    configured = {config.COLLECTION_FAQ, config.COLLECTION_TICKETS, config.COLLECTION_GUIDES}
+    # Derived from config so adding a COLLECTION_* constant doesn't silently skip this check.
+    # Only the string collection-name constants count (skip maps like COLLECTION_TOP_K).
+    configured = {
+        v for k, v in vars(config).items() if k.startswith("COLLECTION_") and isinstance(v, str)
+    }
     assert configured == set(retriever.COLLECTIONS)
     # And every collection has a human-readable source label for the prompt (FR-08).
     for name in retriever.COLLECTIONS:

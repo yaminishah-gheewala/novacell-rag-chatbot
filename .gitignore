@@ -1,0 +1,21 @@
+# Secrets
+.env
+
+# Generated vector store (persisted on disk, not in VCS)
+Src/chroma_store/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.uv/
+build/
+dist/
+
+# HuggingFace cache
+.cache/
+
+# OS
+.DS_Store

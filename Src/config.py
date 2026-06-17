@@ -21,6 +21,7 @@ CHROMA_DIR = ROOT_DIR / "chroma_store"  # NFR-05: persisted vector store
 FAQ_CSV = DATA_DIR / "faq.csv"          # FR-14
 TICKETS_DB = DATA_DIR / "tickets.db"    # FR-15
 GUIDE_PDF = DATA_DIR / "telecom_guide.pdf"  # FR-16
+PLANS_JSON = DATA_DIR / "plans.json"    # plans & pricing catalog
 
 # --- Collections -----------------------------------------------------------
 # FR-06: three parallel knowledge collections. To add a new source, append a
@@ -28,12 +29,14 @@ GUIDE_PDF = DATA_DIR / "telecom_guide.pdf"  # FR-16
 COLLECTION_FAQ = "faq"
 COLLECTION_TICKETS = "tickets"
 COLLECTION_GUIDES = "guides"
+COLLECTION_PLANS = "plans"
 
 # Human-readable source labels injected into the prompt context (FR-08).
 SOURCE_LABELS = {
     COLLECTION_FAQ: "FAQ",
     COLLECTION_TICKETS: "TICKETS",
     COLLECTION_GUIDES: "GUIDES",
+    COLLECTION_PLANS: "PLANS",
 }
 
 # --- Embeddings ------------------------------------------------------------
@@ -41,7 +44,16 @@ SOURCE_LABELS = {
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 # --- Retrieval -------------------------------------------------------------
-TOP_K = 3  # FR-07: top-3 per collection (9 documents total across 3 sources)
+TOP_K = 3  # FR-07: default top-3 per collection (semantic similarity)
+
+# Per-collection overrides for collections that need a different retrieval depth.
+# Plans: pricing questions ("cheapest unlimited", "is there a student discount")
+# are superlatives/comparisons that require seeing the WHOLE catalog, not just the
+# 3 most textually-similar plans — otherwise the cheaper match gets crowded out by
+# plans whose *name* matches the query. The catalog is small, so we retrieve it all.
+COLLECTION_TOP_K = {
+    COLLECTION_PLANS: 50,  # > plan count; effectively "return every plan"
+}
 
 # --- Chunking (guides) -----------------------------------------------------
 CHUNK_SIZE = 600     # FR-16
